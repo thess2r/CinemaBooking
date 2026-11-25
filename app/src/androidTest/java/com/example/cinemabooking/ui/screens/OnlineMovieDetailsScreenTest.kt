@@ -78,4 +78,20 @@ class OnlineMovieDetailsScreenTest {
             assertTrue(returned)
         }
     }
+    @Test
+    fun displaysLongDescription() {
+        val longDescription = "A detailed movie description. ".repeat(20)
+        val movieWithLongDescription = movie.copy(
+            description = longDescription
+        )
+
+        composeRule.setContent {
+            OnlineMovieDetailsScreen(
+                movie = movieWithLongDescription,
+                onBack = {}
+            )
+        }
+
+        composeRule.onNodeWithText(longDescription).assertExists()
+    }
 }
