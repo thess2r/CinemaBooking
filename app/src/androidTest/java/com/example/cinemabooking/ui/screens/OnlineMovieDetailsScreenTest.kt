@@ -1,7 +1,5 @@
 package com.example.cinemabooking.ui.screens
 
-import androidx.compose.ui.test.assertDoesNotExist
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.example.cinemabooking.data.model.OnlineMovie
@@ -31,11 +29,12 @@ class OnlineMovieDetailsScreenTest {
         composeRule.onNodeWithText("My Online Film").assertExists()
         composeRule.onNodeWithText("Release date: 2001-01-01").assertExists()
         composeRule.onNodeWithText("Running time: 119").assertExists()
-        composeRule.onNodeWithText("A film description for testing.").assertExists()
+        composeRule.onNodeWithText(
+            "A film description for testing."
+        ).assertExists()
     }
-
     @Test
-    fun displaysPosterPlaceholderWhenImageIsMissing() {
+    fun displaysPlaceholderWhenPosterUrlIsMissing() {
         composeRule.setContent {
             OnlineMovieDetailsScreen(movie = movie, onBack = {})
         }
@@ -51,17 +50,13 @@ class OnlineMovieDetailsScreenTest {
             OnlineMovieDetailsScreen(movie = movie, onBack = {})
         }
 
-        composeRule.onNodeWithText("Choose Seats").assertDoesNotExist()
-        composeRule.onNodeWithText("Book seats").assertDoesNotExist()
-    }
-    @Test
-    fun displaysPlaceholderWhenPosterUrlIsMissing() {
-        composeRule.setContent {
-            OnlineMovieDetailsScreen(movie = movie, onBack = {})
-        }
+        composeRule
+            .onNodeWithText("Choose Seats")
+            .assertDoesNotExist()
 
-        composeRule.onNodeWithText(
-            "My Online Film\nPoster unavailable"
-        ).assertExists()
+        composeRule
+            .onNodeWithText("Book seats")
+            .assertDoesNotExist()
     }
+
 }
