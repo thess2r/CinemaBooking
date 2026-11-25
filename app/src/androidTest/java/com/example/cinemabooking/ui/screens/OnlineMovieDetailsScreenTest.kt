@@ -1,5 +1,6 @@
 package com.example.cinemabooking.ui.screens
-
+import androidx.compose.ui.test.performClick
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.example.cinemabooking.data.model.OnlineMovie
@@ -58,5 +59,23 @@ class OnlineMovieDetailsScreenTest {
             .onNodeWithText("Book seats")
             .assertDoesNotExist()
     }
+    @Test
+    fun backButtonCallsCallback() {
+        var returned = false
 
+        composeRule.setContent {
+            OnlineMovieDetailsScreen(
+                movie = movie,
+                onBack = { returned = true }
+            )
+        }
+
+        composeRule
+            .onNodeWithText("← Back to Discover")
+            .performClick()
+
+        composeRule.runOnIdle {
+            assertTrue(returned)
+        }
+    }
 }
