@@ -12,6 +12,7 @@ import com.example.cinemabooking.data.repository.ShowtimeRepository
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import androidx.compose.ui.test.performClick
 
 class MovieDetailsScreenTest {
 
@@ -56,5 +57,26 @@ class MovieDetailsScreenTest {
         composeRule.onNodeWithText("18:00").performClick()
 
         assertEquals(402, clickedId)
+    }
+    @Test
+    fun backButton_callsBackCallback() {
+        var returned = false
+
+        composeRule.setContent {
+            MovieDetailsScreen(
+                movie = movie,
+                showtimes = showtimes,
+                selectedShowtimeId = null,
+                onSelectShowtime = {},
+                onChooseSeats = {},
+                onBack = { returned = true }
+            )
+        }
+
+        composeRule.onNodeWithText("← Back").performClick()
+
+        composeRule.runOnIdle {
+            assertEquals(true, returned)
+        }
     }
 }
