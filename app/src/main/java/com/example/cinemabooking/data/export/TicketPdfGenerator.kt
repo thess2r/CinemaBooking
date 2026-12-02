@@ -37,6 +37,17 @@ class TicketPdfGenerator : TicketPdfWriter {
         color = COLOR_TEXT
         textSize = 16f
     }
+    private val noticePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = COLOR_ACCENT
+        textSize = 11f
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+
+    private val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = COLOR_ACCENT
+        strokeWidth = 1.5f
+    }
 
     override fun generate(ticket: TicketExportData, output: OutputStream) {
         val document = PdfDocument()
@@ -47,6 +58,7 @@ class TicketPdfGenerator : TicketPdfWriter {
             drawBackground(canvas)
             drawHeader(canvas, ticket)
             drawDetails(canvas, ticket)
+            drawFooter(canvas)
             document.finishPage(page)
             document.writeTo(output)
             output.flush()
@@ -70,13 +82,24 @@ class TicketPdfGenerator : TicketPdfWriter {
         y = drawRow(canvas, "MOVIE", ticket.movieTitle, y)
         y = drawRow(canvas, "SHOWTIME / HALL", "${ticket.showtime} / Hall ${ticket.hall}", y)
         y = drawRow(canvas, "SEATS", ticket.seats.joinToString(", "), y)
-        drawRow(canvas, "TOTAL", "${ticket.totalKzt} \u20B8", y)
+        y = drawRow(canvas, "TOTAL", "${ticket.totalKzt} \u20B8", y)
+        drawRow(canvas, "NOTICE", "Not valid for admission", y)
     }
 
     private fun drawRow(canvas: Canvas, label: String, value: String, y: Float): Float {
         canvas.drawText(label, MARGIN, y, labelPaint)
         canvas.drawText(value, MARGIN, y + 22f, valuePaint)
         return y + 64f
+    }
+    private fun drawFooter(canvas: Canvas) {
+        val lineY = PAGE_HEIGHT - 70f
+        canvas.drawLine(MARGIN, lineY, PAGE_WIDTH - MARGIN, lineY, dividerPaint)
+        canvas.drawText(
+            "DEMO TICKET \u2014 NOT VALID FOR ADMISSION",
+            PAGE_WIDTH / 2f,
+            lineY + 32f,
+            noticePaint
+        )
     }
 
 
