@@ -1,20 +1,22 @@
 package com.example.cinemabooking.data.export
 
 import android.graphics.Canvas
-import android.graphics.Typeface
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.example.cinemabooking.data.model.TicketExportData
-import com.example.cinemabooking.data.repository.TicketPdfWriter
 import java.io.OutputStream
 
-class TicketPdfGenerator : TicketPdfWriter {
+class TicketPdfGenerator {
+
+    private data class Row(val label: String, val lines: List<String>)
 
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = COLOR_ACCENT
         style = Paint.Style.FILL
     }
+
     private val headerTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         textSize = 16f
@@ -27,6 +29,7 @@ class TicketPdfGenerator : TicketPdfWriter {
         textAlign = Paint.Align.RIGHT
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
+
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = COLOR_ACCENT
         textSize = 10f
@@ -37,6 +40,7 @@ class TicketPdfGenerator : TicketPdfWriter {
         color = COLOR_TEXT
         textSize = 16f
     }
+
     private val noticePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = COLOR_ACCENT
         textSize = 11f
@@ -49,7 +53,7 @@ class TicketPdfGenerator : TicketPdfWriter {
         strokeWidth = 1.5f
     }
 
-    override fun generate(ticket: TicketExportData, output: OutputStream) {
+    fun generate(ticket: TicketExportData, output: OutputStream) {
         val document = PdfDocument()
         try {
             val pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create()
@@ -57,7 +61,7 @@ class TicketPdfGenerator : TicketPdfWriter {
             val canvas = page.canvas
             drawBackground(canvas)
             drawHeader(canvas, ticket)
-            drawDetails(canvas, ticket)
+            drawRows(canvas, buildRows(ticket))
             drawFooter(canvas)
             document.finishPage(page)
             document.writeTo(output)
@@ -68,29 +72,39 @@ class TicketPdfGenerator : TicketPdfWriter {
     }
 
     private fun drawBackground(canvas: Canvas) {
-
         canvas.drawColor(COLOR_BACKGROUND)
         canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), HEADER_HEIGHT, accentPaint)
-
     }
+
     private fun drawHeader(canvas: Canvas, ticket: TicketExportData) {
         canvas.drawText("CINEMA KIT  /  Booking #${ticket.bookingId}", MARGIN, 34f, headerTitlePaint)
         canvas.drawText("DEMO TICKET", PAGE_WIDTH - MARGIN, 34f, headerBadgePaint)
     }
-    private fun drawDetails(canvas: Canvas, ticket: TicketExportData) {
-        var y = HEADER_HEIGHT + 48f
-        y = drawRow(canvas, "MOVIE", ticket.movieTitle, y)
-        y = drawRow(canvas, "SHOWTIME / HALL", "${ticket.showtime} / Hall ${ticket.hall}", y)
-        y = drawRow(canvas, "SEATS", ticket.seats.joinToString(", "), y)
-        y = drawRow(canvas, "TOTAL", "${ticket.totalKzt} \u20B8", y)
-        drawRow(canvas, "NOTICE", "Not valid for admission", y)
+
+    private fun buildRows(ticket: TicketExportData): List<Row> = listOf(
+        Row("MOVIE", wrapText(ticket.movieTitle, valuePaint, CONTENT_WIDTH)),
+        Row(
+            "SHOWTIME / HALL",
+            wrapText("${ticket.showtime} / Hall ${ticket.hall}", valuePaint, CONTENT_WIDTH)
+        ),
+        Row("SEATS", wrapText(ticket.seats.joinToString(", "), valuePaint, CONTENT_WIDTH)),
+        Row("TOTAL", wrapText("${ticket.totalKzt} \u20B8", valuePaint, CONTENT_WIDTH)),
+        Row("NOTICE", wrapText("Not valid for admission", valuePaint, CONTENT_WIDTH))
+    )
+
+    private fun drawRows(canvas: Canvas, rows: List<Row>) {
+        var y = ROWS_TOP
+        for (row in rows) {
+            canvas.drawText(row.label, MARGIN, y, labelPaint)
+            y += LABEL_TO_VALUE
+            for (line in row.lines) {
+                canvas.drawText(line, MARGIN, y, valuePaint)
+                y += LINE_HEIGHT
+            }
+            y += ROW_SPACING
+        }
     }
 
-    private fun drawRow(canvas: Canvas, label: String, value: String, y: Float): Float {
-        canvas.drawText(label, MARGIN, y, labelPaint)
-        canvas.drawText(value, MARGIN, y + 22f, valuePaint)
-        return y + 64f
-    }
     private fun drawFooter(canvas: Canvas) {
         val lineY = PAGE_HEIGHT - 70f
         canvas.drawLine(MARGIN, lineY, PAGE_WIDTH - MARGIN, lineY, dividerPaint)
@@ -102,13 +116,42 @@ class TicketPdfGenerator : TicketPdfWriter {
         )
     }
 
+    private fun wrapText(text: String, paint: Paint, maxWidth: Float): List<String> {
+        if (text.isBlank()) return listOf("-")
+        val lines = mutableListOf<String>()
+        var current = ""
+        for (word in text.trim().split(Regex("\\s+"))) {
+            val candidate = if (current.isEmpty()) word else "$current $word"
+            if (paint.measureText(candidate) <= maxWidth) {
+                current = candidate
+            } else {
+                if (current.isNotEmpty()) {
+                    lines.add(current)
+                    current = ""
+                }
+                var rest = word
+                while (paint.measureText(rest) > maxWidth) {
+                    val count = paint.breakText(rest, true, maxWidth, null).coerceAtLeast(1)
+                    lines.add(rest.substring(0, count))
+                    rest = rest.substring(count)
+                }
+                current = rest
+            }
+        }
+        if (current.isNotEmpty()) lines.add(current)
+        return lines
+    }
 
     private companion object {
         const val PAGE_WIDTH = 420
         const val PAGE_HEIGHT = 595
-
-        const val MARGIN = 32f
         const val HEADER_HEIGHT = 56f
+        const val MARGIN = 32f
+        const val CONTENT_WIDTH = 356f
+        const val ROWS_TOP = 104f
+        const val LABEL_TO_VALUE = 22f
+        const val LINE_HEIGHT = 22f
+        const val ROW_SPACING = 16f
 
         val COLOR_BACKGROUND = Color.parseColor("#F5EBDD")
         val COLOR_TEXT = Color.parseColor("#2B2118")
