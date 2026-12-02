@@ -1,6 +1,7 @@
 package com.example.cinemabooking.data.export
 
 import android.graphics.Canvas
+import java.io.IOException
 import java.text.NumberFormat
 import java.util.Locale
 import android.graphics.Color
@@ -54,6 +55,17 @@ class TicketPdfGenerator {
         color = COLOR_ACCENT
         strokeWidth = 1.5f
     }
+
+    /**
+     * Генерирует демо-билет в PDF и пишет его в [OutputStream].
+     *
+     * Ошибки записи не перехватываются: [IOException] уходит вызывающему коду
+     * (ExportRepository), чтобы он показал ошибку, а не ложный Success.
+     * [PdfDocument] всегда закрывается, а сам поток закрывает Repository.
+     */
+
+    @Throws(IOException::class)
+
     fun generate(ticket: TicketExportData, output: OutputStream) {
         val rows = buildRows(ticket)
         val pageHeight = calculatePageHeight(rows)
