@@ -27,6 +27,16 @@ class TicketPdfGenerator : TicketPdfWriter {
         textAlign = Paint.Align.RIGHT
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = COLOR_ACCENT
+        textSize = 10f
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+
+    private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = COLOR_TEXT
+        textSize = 16f
+    }
 
     override fun generate(ticket: TicketExportData, output: OutputStream) {
         val document = PdfDocument()
@@ -36,6 +46,7 @@ class TicketPdfGenerator : TicketPdfWriter {
             val canvas = page.canvas
             drawBackground(canvas)
             drawHeader(canvas, ticket)
+            drawDetails(canvas, ticket)
             document.finishPage(page)
             document.writeTo(output)
             output.flush()
@@ -53,6 +64,19 @@ class TicketPdfGenerator : TicketPdfWriter {
     private fun drawHeader(canvas: Canvas, ticket: TicketExportData) {
         canvas.drawText("CINEMA KIT  /  Booking #${ticket.bookingId}", MARGIN, 34f, headerTitlePaint)
         canvas.drawText("DEMO TICKET", PAGE_WIDTH - MARGIN, 34f, headerBadgePaint)
+    }
+    private fun drawDetails(canvas: Canvas, ticket: TicketExportData) {
+        var y = HEADER_HEIGHT + 48f
+        y = drawRow(canvas, "MOVIE", ticket.movieTitle, y)
+        y = drawRow(canvas, "SHOWTIME / HALL", "${ticket.showtime} / Hall ${ticket.hall}", y)
+        y = drawRow(canvas, "SEATS", ticket.seats.joinToString(", "), y)
+        drawRow(canvas, "TOTAL", "${ticket.totalKzt} \u20B8", y)
+    }
+
+    private fun drawRow(canvas: Canvas, label: String, value: String, y: Float): Float {
+        canvas.drawText(label, MARGIN, y, labelPaint)
+        canvas.drawText(value, MARGIN, y + 22f, valuePaint)
+        return y + 64f
     }
 
 
