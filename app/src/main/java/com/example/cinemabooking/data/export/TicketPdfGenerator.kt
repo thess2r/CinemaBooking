@@ -1,6 +1,8 @@
 package com.example.cinemabooking.data.export
 
 import android.graphics.Canvas
+import java.text.NumberFormat
+import java.util.Locale
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -89,7 +91,7 @@ class TicketPdfGenerator {
             wrapText("${ticket.showtime} / Hall ${ticket.hall}", valuePaint, CONTENT_WIDTH)
         ),
         Row("SEATS", wrapText(ticket.seats.joinToString(", "), valuePaint, CONTENT_WIDTH)),
-        Row("TOTAL", wrapText("${ticket.totalKzt} \u20B8", valuePaint, CONTENT_WIDTH)),
+        Row("TOTAL", wrapped(formatTotal(ticket.totalKzt))),
         Row("NOTICE", wrapText("Not valid for admission", valuePaint, CONTENT_WIDTH))
     )
 
@@ -124,6 +126,17 @@ class TicketPdfGenerator {
         return maxOf(height.toInt(), MIN_PAGE_HEIGHT)
     }
 
+    private fun wrapped(text: String): List<String> =
+        wrapText(sanitize(text), valuePaint, CONTENT_WIDTH)
+
+    private fun sanitize(text: String): String =
+        text.filterNot { it.isISOControl() && !it.isWhitespace() }
+
+    private fun formatTotal(amount: Int): String {
+        val grouped = NumberFormat.getIntegerInstance(Locale.US).format(amount).replace(',', ' ')
+        val currency = if (valuePaint.hasGlyph("\u20B8")) "\u20B8" else "KZT"
+        return "$grouped $currency"
+    }
     private fun wrapText(text: String, paint: Paint, maxWidth: Float): List<String> {
         if (text.isBlank()) return listOf("-")
         val lines = mutableListOf<String>()
