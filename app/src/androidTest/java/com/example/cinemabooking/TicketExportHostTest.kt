@@ -16,6 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -24,10 +28,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
+import com.example.cinemabooking.data.repository.ExportException
 import com.example.cinemabooking.data.repository.TicketExporter
 import com.example.cinemabooking.ui.components.TicketExportHost
 import com.example.cinemabooking.ui.theme.CinemaBookingTheme
 import com.example.cinemabooking.ui.viewmodel.ExportViewModel
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -92,6 +98,45 @@ class TicketExportHostTest {
         composeRule.runOnIdle { assertEquals(listOf(14 to documentUri), exporter.tickets) }
     }
 
+    @Test
+    fun progressBlocksAnotherDownloadUntilTheWriteSucceeds() {
+        val finishWrite = CompletableDeferred<Unit>()
+        exporter.finishExport = { finishWrite.await() }
+        composeRule.setContent { ExportContent() }
+        composeRule.onNodeWithText("Download 14").performClick()
+        composeRule.runOnIdle { picker.save(documentUri) }
+
+        composeRule.onNode(
+            SemanticsMatcher.expectValue(
+                SemanticsProperties.ProgressBarRangeInfo,
+                ProgressBarRangeInfo.Indeterminate
+            )
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("Download 21").assertIsNotEnabled()
+        composeRule.onNodeWithText("Ticket PDF saved.").assertDoesNotExist()
+        composeRule.runOnIdle {
+            download(21)
+            assertEquals(1, picker.requests.size)
+            finishWrite.complete(Unit)
+        }
+
+        composeRule.onNodeWithText("Ticket PDF saved.").assertIsDisplayed()
+        composeRule.onNodeWithText("Download 21").assertIsEnabled()
+    }
+
+    @Test
+    fun writeFailureShowsAnErrorAndLetsTheUserTryAgain() {
+        exporter.finishExport = { throw ExportException.WriteFailed() }
+        composeRule.setContent { ExportContent() }
+        composeRule.onNodeWithText("Download 14").performClick()
+        composeRule.runOnIdle { picker.save(documentUri) }
+
+        composeRule.onNodeWithText("Could not write the file.", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Ticket PDF saved.").assertDoesNotExist()
+        composeRule.onNodeWithText("Download 14").assertIsEnabled().performClick()
+        composeRule.runOnIdle { assertEquals(2, picker.requests.size) }
+    }
+
     @Composable
     private fun ExportContent() {
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
@@ -135,9 +180,11 @@ class TicketExportHostTest {
 
     private class RecordingExporter : TicketExporter {
         val tickets = mutableListOf<Pair<Int, Uri>>()
+        var finishExport: suspend () -> Unit = {}
 
         override suspend fun exportTicket(bookingId: Int, uri: Uri) {
             tickets += bookingId to uri
+            finishExport()
         }
 
         override suspend fun exportBookings(uri: Uri) = error("Expected a PDF export")
