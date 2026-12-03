@@ -18,6 +18,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -73,6 +74,22 @@ class TicketExportHostTest {
         }
 
         composeRule.runOnIdle { assertEquals(listOf(21 to documentUri), exporter.tickets) }
+    }
+
+    @Test
+    fun pendingDocumentResultKeepsTheBookingAfterStateRestoration() {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent { ExportContent() }
+        composeRule.onNodeWithText("Download 14").performClick()
+
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.onNodeWithText("Download 21").assertIsNotEnabled()
+        composeRule.runOnIdle {
+            assertEquals(1, picker.requests.size)
+            picker.save(documentUri)
+        }
+
+        composeRule.runOnIdle { assertEquals(listOf(14 to documentUri), exporter.tickets) }
     }
 
     @Composable
