@@ -12,6 +12,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.cinemabooking.data.model.Booking
 import com.example.cinemabooking.data.model.BookingSortOrder
@@ -37,12 +40,20 @@ fun MyBookingsScreen(
     onUpdateSeats: (Int, String, (String?) -> Unit) -> Unit,
     onDelete: (Booking) -> Unit,
     onBack: () -> Unit,
+    onDownloadTicket: (Int) -> Unit,
+    onExportBookings: () -> Unit,
+    isExportEnabled: Boolean,
     sortOrder: BookingSortOrder = BookingSortOrder.Default
 ) {
     val sortedBookings = remember(bookings, sortOrder) { sortBookings(bookings, sortOrder) }
     Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
         TextButton(onClick = onBack) { Text("← Back to Movies") }
         Text("My Bookings", style = MaterialTheme.typography.headlineMedium)
+        OutlinedButton(
+            onClick = onExportBookings,
+            enabled = isExportEnabled && bookings.isNotEmpty(),
+            modifier = Modifier.padding(top = 8.dp)
+        ) { Text("Export All Bookings") }
         if (sortedBookings.isNotEmpty()) {
             Text(
                 "Sorted: ${sortOrder.label}",
@@ -55,7 +66,13 @@ fun MyBookingsScreen(
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(sortedBookings, key = { it.id }) { booking ->
-                    BookingCard(booking, onUpdateSeats, onDelete)
+                    BookingCard(
+                        booking = booking,
+                        onUpdateSeats = onUpdateSeats,
+                        onDelete = onDelete,
+                        onDownloadTicket = onDownloadTicket,
+                        isTicketDownloadEnabled = isExportEnabled
+                    )
                 }
             }
         }
@@ -66,7 +83,9 @@ fun MyBookingsScreen(
 private fun BookingCard(
     booking: Booking,
     onUpdateSeats: (Int, String, (String?) -> Unit) -> Unit,
-    onDelete: (Booking) -> Unit
+    onDelete: (Booking) -> Unit,
+    onDownloadTicket: (Int) -> Unit,
+    isTicketDownloadEnabled: Boolean
 ) {
     var editing by remember(booking.id) { mutableStateOf(false) }
     var seatInput by remember(booking.id, booking.seatIds) {
@@ -112,6 +131,13 @@ private fun BookingCard(
                     TextButton(onClick = { editing = false; error = null }) { Text("Cancel") }
                 }
             } else {
+                TextButton(
+                    onClick = { onDownloadTicket(booking.id) },
+                    enabled = isTicketDownloadEnabled,
+                    modifier = Modifier.semantics {
+                        contentDescription = "Download PDF for booking #${booking.id}"
+                    }
+                ) { Text("Download PDF") }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { editing = true }) { Text("Edit seats") }
                     TextButton(onClick = { confirmDelete = true }) { Text("Delete") }

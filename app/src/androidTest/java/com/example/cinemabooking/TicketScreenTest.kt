@@ -27,7 +27,9 @@ class TicketScreenTest {
                     booking = Booking(1001, 4, 402, listOf("C4"), 2500),
                     movie = requireNotNull(MovieRepository.getMovieById(4)),
                     showtime = requireNotNull(ShowtimeRepository.getShowtimeById(402)),
-                    onBackToMovies = {}
+                    onBackToMovies = {},
+                    onDownloadTicket = {},
+                    isTicketDownloadEnabled = true
                 )
             }
         }

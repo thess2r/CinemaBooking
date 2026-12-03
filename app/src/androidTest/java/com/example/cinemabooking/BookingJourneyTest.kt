@@ -76,8 +76,9 @@ class BookingJourneyTest {
         composeRule.onNodeWithTag("seat-edit").performTextInput("A1")
         composeRule.onNodeWithText("Save seats").performClick()
         composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithText("A1").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("Delete").fetchSemanticsNodes().isNotEmpty()
         }
+        composeRule.onNodeWithText("A1").assertExists()
 
         composeRule.onNodeWithText("Delete").performClick()
         composeRule.onNodeWithText("Delete booking").performClick()
