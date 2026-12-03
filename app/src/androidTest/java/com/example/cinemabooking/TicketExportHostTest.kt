@@ -137,15 +137,55 @@ class TicketExportHostTest {
         composeRule.runOnIdle { assertEquals(2, picker.requests.size) }
     }
 
+    @Test
+    fun csvPickerUsesItsOwnMimeTypeAndRoutesTheUriAfterRotation() {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent { ExportContent() }
+        composeRule.onNodeWithText("Export All Bookings").performClick()
+        composeRule.runOnIdle {
+            download(14)
+            val request = picker.requests.single()
+            assertEquals(Intent.ACTION_CREATE_DOCUMENT, request.intent.action)
+            assertEquals("text/csv", request.intent.type)
+            assertEquals("cinemakit_bookings.csv", request.intent.getStringExtra(Intent.EXTRA_TITLE))
+            picker.cancel()
+            assertTrue(exporter.csvDocuments.isEmpty())
+        }
+
+        composeRule.onNodeWithText("Export All Bookings").assertIsEnabled().performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.onNodeWithText("Download 14").assertIsNotEnabled()
+        composeRule.runOnIdle { picker.save(documentUri) }
+
+        composeRule.onNodeWithText("Bookings CSV saved.").assertIsDisplayed()
+        composeRule.runOnIdle {
+            assertEquals(listOf(documentUri), exporter.csvDocuments)
+            assertTrue(exporter.tickets.isEmpty())
+        }
+    }
+
+    @Test
+    fun csvWriteFailureShowsAnErrorAndReenablesExport() {
+        exporter.finishExport = { throw ExportException.WriteFailed() }
+        composeRule.setContent { ExportContent() }
+        composeRule.onNodeWithText("Export All Bookings").performClick()
+        composeRule.runOnIdle { picker.save(documentUri) }
+
+        composeRule.onNodeWithText("Could not write the file.", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Bookings CSV saved.").assertDoesNotExist()
+        composeRule.onNodeWithText("Export All Bookings").assertIsEnabled()
+    }
+
     @Composable
     private fun ExportContent() {
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
             CinemaBookingTheme {
-                TicketExportHost(viewModel, Modifier.fillMaxSize()) { launch, enabled ->
+                TicketExportHost(viewModel, Modifier.fillMaxSize()) { launch, exportCsv, enabled ->
                     SideEffect { download = launch }
                     Column {
                         Button(onClick = { launch(14) }, enabled = enabled) { Text("Download 14") }
                         Button(onClick = { launch(21) }, enabled = enabled) { Text("Download 21") }
+                        Button(onClick = exportCsv, enabled = enabled) { Text("Export All Bookings") }
                     }
                 }
             }
@@ -180,6 +220,7 @@ class TicketExportHostTest {
 
     private class RecordingExporter : TicketExporter {
         val tickets = mutableListOf<Pair<Int, Uri>>()
+        val csvDocuments = mutableListOf<Uri>()
         var finishExport: suspend () -> Unit = {}
 
         override suspend fun exportTicket(bookingId: Int, uri: Uri) {
@@ -187,6 +228,9 @@ class TicketExportHostTest {
             finishExport()
         }
 
-        override suspend fun exportBookings(uri: Uri) = error("Expected a PDF export")
+        override suspend fun exportBookings(uri: Uri) {
+            csvDocuments += uri
+            finishExport()
+        }
     }
 }

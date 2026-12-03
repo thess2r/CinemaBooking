@@ -12,6 +12,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,13 +41,19 @@ fun MyBookingsScreen(
     onDelete: (Booking) -> Unit,
     onBack: () -> Unit,
     onDownloadTicket: (Int) -> Unit,
-    isTicketDownloadEnabled: Boolean,
+    onExportBookings: () -> Unit,
+    isExportEnabled: Boolean,
     sortOrder: BookingSortOrder = BookingSortOrder.Default
 ) {
     val sortedBookings = remember(bookings, sortOrder) { sortBookings(bookings, sortOrder) }
     Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
         TextButton(onClick = onBack) { Text("← Back to Movies") }
         Text("My Bookings", style = MaterialTheme.typography.headlineMedium)
+        OutlinedButton(
+            onClick = onExportBookings,
+            enabled = isExportEnabled && bookings.isNotEmpty(),
+            modifier = Modifier.padding(top = 8.dp)
+        ) { Text("Export All Bookings") }
         if (sortedBookings.isNotEmpty()) {
             Text(
                 "Sorted: ${sortOrder.label}",
@@ -64,7 +71,7 @@ fun MyBookingsScreen(
                         onUpdateSeats = onUpdateSeats,
                         onDelete = onDelete,
                         onDownloadTicket = onDownloadTicket,
-                        isTicketDownloadEnabled = isTicketDownloadEnabled
+                        isTicketDownloadEnabled = isExportEnabled
                     )
                 }
             }

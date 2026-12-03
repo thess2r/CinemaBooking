@@ -27,35 +27,73 @@ import kotlinx.coroutines.launch
 internal fun TicketExportHost(
     viewModel: ExportViewModel,
     modifier: Modifier = Modifier,
-    content: @Composable (downloadTicket: (Int) -> Unit, isDownloadEnabled: Boolean) -> Unit
+    content: @Composable (
+        downloadTicket: (Int) -> Unit,
+        exportBookings: () -> Unit,
+        isExportEnabled: Boolean
+    ) -> Unit
 ) {
     val exportState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarScope = rememberCoroutineScope()
     var pendingTicketId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var isCsvPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var isCsvExport by rememberSaveable { mutableStateOf(false) }
+
+    fun hasPendingDocument() = pendingTicketId != null || isCsvPickerOpen
+
+    fun showPickerUnavailable() {
+        snackbarScope.launch { snackbarHostState.showSnackbar("No file picker is available.") }
+    }
+
     val createTicketDocument = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri ->
         val bookingId = pendingTicketId
         pendingTicketId = null
-        if (uri != null && bookingId != null) viewModel.exportTicket(bookingId, uri)
+        if (uri != null && bookingId != null) {
+            isCsvExport = false
+            viewModel.exportTicket(bookingId, uri)
+        }
     }
+    val createCsvDocument = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        val csvWasRequested = isCsvPickerOpen
+        isCsvPickerOpen = false
+        if (uri != null && csvWasRequested) {
+            isCsvExport = true
+            viewModel.exportBookings(uri)
+        }
+    }
+
     val downloadTicket: (Int) -> Unit = { bookingId ->
-        if (pendingTicketId == null && viewModel.uiState.value == ExportUiState.Idle) {
+        if (!hasPendingDocument() && viewModel.uiState.value == ExportUiState.Idle) {
             pendingTicketId = bookingId
             try {
                 createTicketDocument.launch("cinemakit_ticket_$bookingId.pdf")
             } catch (_: ActivityNotFoundException) {
                 pendingTicketId = null
-                snackbarScope.launch { snackbarHostState.showSnackbar("No file picker is available.") }
+                showPickerUnavailable()
             }
         }
     }
-    val isTicketDownloadEnabled = pendingTicketId == null && exportState == ExportUiState.Idle
+    val exportBookings: () -> Unit = {
+        if (!hasPendingDocument() && viewModel.uiState.value == ExportUiState.Idle) {
+            isCsvPickerOpen = true
+            try {
+                createCsvDocument.launch("cinemakit_bookings.csv")
+            } catch (_: ActivityNotFoundException) {
+                isCsvPickerOpen = false
+                showPickerUnavailable()
+            }
+        }
+    }
+    val isExportEnabled = !hasPendingDocument() && exportState == ExportUiState.Idle
     LaunchedEffect(exportState) {
         val message = when (val result = exportState) {
             ExportUiState.Idle, ExportUiState.Exporting -> return@LaunchedEffect
-            ExportUiState.Success -> "Ticket PDF saved."
+            ExportUiState.Success -> if (isCsvExport) "Bookings CSV saved." else "Ticket PDF saved."
             is ExportUiState.Error -> result.message
         }
         snackbarScope.launch {
@@ -66,7 +104,7 @@ internal fun TicketExportHost(
     }
 
     Box(modifier) {
-        content(downloadTicket, isTicketDownloadEnabled)
+        content(downloadTicket, exportBookings, isExportEnabled)
         if (exportState == ExportUiState.Exporting) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
         }

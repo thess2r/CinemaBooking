@@ -16,6 +16,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.cinemabooking.data.database.BookingDatabase
+import com.example.cinemabooking.data.export.BookingCsvExporter
 import com.example.cinemabooking.data.export.TicketPdfGenerator
 import com.example.cinemabooking.data.repository.BookingRepository
 import com.example.cinemabooking.data.repository.ExportRepository
@@ -71,6 +72,7 @@ fun AppNavigation(themeViewModel: ThemeViewModel) {
         ExportRepository(
             dataSource = RepositoryExportDataSource(bookingRepository, MovieRepository(), ShowtimeRepository),
             pdfWriter = TicketPdfWriter(TicketPdfGenerator()::generate),
+            csvWriter = BookingCsvExporter(),
             streamOpener = context.contentResolver.toStreamOpener()
         )
     }
@@ -86,7 +88,7 @@ fun AppNavigation(themeViewModel: ThemeViewModel) {
     TicketExportHost(
         viewModel = exportViewModel,
         modifier = Modifier.fillMaxSize().systemBarsPadding()
-    ) { downloadTicket, isTicketDownloadEnabled ->
+    ) { downloadTicket, exportBookings, isExportEnabled ->
         NavHost(
             navController = navController,
             startDestination = MOVIES
@@ -116,7 +118,8 @@ fun AppNavigation(themeViewModel: ThemeViewModel) {
                     onBack = { navController.navigateUp() },
                     sortOrder = sortOrder,
                     onDownloadTicket = downloadTicket,
-                    isTicketDownloadEnabled = isTicketDownloadEnabled
+                    onExportBookings = exportBookings,
+                    isExportEnabled = isExportEnabled
                 )
             }
             composable(SETTINGS) {
@@ -223,7 +226,7 @@ fun AppNavigation(themeViewModel: ThemeViewModel) {
                         showtime = showtime,
                         onBackToMovies = returnToMovies,
                         onDownloadTicket = { downloadTicket(booking.id) },
-                        isTicketDownloadEnabled = isTicketDownloadEnabled
+                        isTicketDownloadEnabled = isExportEnabled
                     )
                 }
             }

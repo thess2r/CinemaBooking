@@ -12,7 +12,7 @@ import java.io.OutputStream
 class ExportRepository(
     private val dataSource: ExportDataSource,
     private val pdfWriter: TicketPdfWriter,
-    private val csvWriter: BookingsCsvWriter? = null,
+    private val csvWriter: BookingsCsvWriter,
     private val streamOpener: UriStreamOpener,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : TicketExporter {
@@ -34,11 +34,10 @@ class ExportRepository(
 
     internal suspend fun exportBookings(openStream: () -> OutputStream?): Unit =
         withContext(ioDispatcher) {
-            val writer = checkNotNull(csvWriter) { "CSV export is not configured." }
             val tickets = dataSource.loadAllTickets()
             if (tickets.isEmpty()) throw ExportException.NothingToExport()
             ensureActive()
-            writeTo(openStream) { out -> writer.export(tickets, out) }
+            writeTo(openStream) { out -> csvWriter.export(tickets, out) }
         }
 
     private fun writeTo(openStream: () -> OutputStream?, write: (OutputStream) -> Unit) {

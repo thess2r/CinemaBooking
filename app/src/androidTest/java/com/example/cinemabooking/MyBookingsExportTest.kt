@@ -1,7 +1,9 @@
 package com.example.cinemabooking
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.example.cinemabooking.data.model.Booking
@@ -30,7 +32,8 @@ class MyBookingsExportTest {
                     onDelete = {},
                     onBack = {},
                     onDownloadTicket = { downloads.add(it) },
-                    isTicketDownloadEnabled = true,
+                    onExportBookings = {},
+                    isExportEnabled = true,
                     sortOrder = BookingSortOrder.PRICE_HIGH_TO_LOW
                 )
             }
@@ -42,5 +45,24 @@ class MyBookingsExportTest {
             .performClick()
 
         composeRule.runOnIdle { assertEquals(listOf(21, 14), downloads) }
+    }
+
+    @Test
+    fun exportAllBookingsIsDisabledWhenHistoryIsEmpty() {
+        composeRule.setContent {
+            CinemaBookingTheme {
+                MyBookingsScreen(
+                    bookings = emptyList(),
+                    onUpdateSeats = { _, _, _ -> },
+                    onDelete = {},
+                    onBack = {},
+                    onDownloadTicket = {},
+                    onExportBookings = { error("There are no bookings to export") },
+                    isExportEnabled = true
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Export All Bookings").assertIsNotEnabled()
     }
 }
