@@ -1,6 +1,7 @@
 package com.example.cinemabooking.data.export
 
 import android.graphics.Canvas
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.text.NumberFormat
 import java.util.Locale
@@ -79,7 +80,10 @@ class TicketPdfGenerator {
             drawRows(canvas, rows)
             drawFooter(canvas, pageHeight)
             document.finishPage(page)
-            document.writeTo(output)
+            // Keep destination writes on the JVM so a provider's IOException reaches the caller.
+            val pdf = ByteArrayOutputStream()
+            document.writeTo(pdf)
+            pdf.writeTo(output)
             output.flush()
         } finally {
             document.close()
