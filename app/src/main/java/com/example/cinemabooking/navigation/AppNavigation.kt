@@ -1,26 +1,12 @@
 package com.example.cinemabooking.navigation
 
-import android.content.ActivityNotFoundException
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,6 +32,7 @@ import com.example.cinemabooking.navigation.CinemaRoutes.TICKET
 import com.example.cinemabooking.navigation.CinemaRoutes.SETTINGS
 import com.example.cinemabooking.navigation.CinemaRoutes.MY_BOOKINGS
 import com.example.cinemabooking.navigation.CinemaRoutes.DISCOVER
+import com.example.cinemabooking.ui.components.TicketExportHost
 import com.example.cinemabooking.ui.screens.BookingSummaryScreen
 import com.example.cinemabooking.ui.screens.BookingUnavailableScreen
 import com.example.cinemabooking.ui.screens.MovieDetailsScreen
@@ -59,11 +46,9 @@ import com.example.cinemabooking.ui.viewmodel.CinemaViewModel
 import com.example.cinemabooking.ui.viewmodel.BookingsViewModel
 import com.example.cinemabooking.ui.viewmodel.BookingsViewModelFactory
 import com.example.cinemabooking.ui.viewmodel.CinemaViewModelFactory
-import com.example.cinemabooking.ui.viewmodel.ExportUiState
 import com.example.cinemabooking.ui.viewmodel.ExportViewModel
 import com.example.cinemabooking.ui.viewmodel.ExportViewModelFactory
 import com.example.cinemabooking.ui.viewmodel.ThemeViewModel
-import kotlinx.coroutines.launch
 
 @Composable
 fun AppNavigation(themeViewModel: ThemeViewModel) {
@@ -90,41 +75,6 @@ fun AppNavigation(themeViewModel: ThemeViewModel) {
         )
     }
     val exportViewModel: ExportViewModel = viewModel(factory = ExportViewModelFactory(exportRepository))
-    val exportState by exportViewModel.uiState.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val snackbarScope = rememberCoroutineScope()
-    var pendingTicketId by rememberSaveable { mutableStateOf<Int?>(null) }
-    val createTicketDocument = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/pdf")
-    ) { uri ->
-        val bookingId = pendingTicketId
-        pendingTicketId = null
-        if (uri != null && bookingId != null) exportViewModel.exportTicket(bookingId, uri)
-    }
-    val downloadTicket: (Int) -> Unit = { bookingId ->
-        if (pendingTicketId == null && exportViewModel.uiState.value == ExportUiState.Idle) {
-            pendingTicketId = bookingId
-            try {
-                createTicketDocument.launch("cinemakit_ticket_$bookingId.pdf")
-            } catch (_: ActivityNotFoundException) {
-                pendingTicketId = null
-                snackbarScope.launch { snackbarHostState.showSnackbar("No file picker is available.") }
-            }
-        }
-    }
-    val isTicketDownloadEnabled = pendingTicketId == null && exportState == ExportUiState.Idle
-    LaunchedEffect(exportState) {
-        val message = when (val result = exportState) {
-            ExportUiState.Idle, ExportUiState.Exporting -> return@LaunchedEffect
-            ExportUiState.Success -> "Ticket PDF saved."
-            is ExportUiState.Error -> result.message
-        }
-        snackbarScope.launch {
-            snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(message)
-        }
-        exportViewModel.consumeResult()
-    }
 
     val navController = rememberNavController()
     val state by cinemaViewModel.uiState.collectAsState()
@@ -133,7 +83,10 @@ fun AppNavigation(themeViewModel: ThemeViewModel) {
         navController.popBackStack(MOVIES, false)
     }
 
-    Box(Modifier.fillMaxSize().systemBarsPadding()) {
+    TicketExportHost(
+        viewModel = exportViewModel,
+        modifier = Modifier.fillMaxSize().systemBarsPadding()
+    ) { downloadTicket, isTicketDownloadEnabled ->
         NavHost(
             navController = navController,
             startDestination = MOVIES
@@ -275,9 +228,5 @@ fun AppNavigation(themeViewModel: ThemeViewModel) {
                 }
             }
         }
-        if (exportState == ExportUiState.Exporting) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
-        }
-        SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
     }
 }
