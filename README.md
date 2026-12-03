@@ -59,7 +59,7 @@ The [booking and navigation flow](docs/booking-flow.md) maps the original routes
 - `ui/viewmodel` owns booking validation, online loading state, saved bookings, settings and export state. The export repository writes to the selected URI on `Dispatchers.IO`.
 - `ui/screens` contains the booking flow, Discover, My Bookings, Settings and an unavailable-booking recovery screen.
 - `ui/booking` formats KZT prices and the demo ticket share text.
-- `ui/components` contains reusable movie, showtime, seat and detail row views.
+- `ui/components` contains reusable movie, showtime, seat and detail row views. `TicketExportHost` provides the Android document picker, progress and messages for both ticket screens.
 - `navigation/AppNavigation.kt` owns the `NavHost` and connects screen callbacks to navigation and the ViewModel; `CinemaRoutes.kt` builds routes with validated IDs.
 
 ## Final demonstration

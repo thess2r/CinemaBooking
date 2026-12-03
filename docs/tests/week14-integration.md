@@ -14,4 +14,9 @@ Checked on 3 December 2026 on the `feature/week14-integration` branch. Codex ran
 
 The simulated bookings above are demo data. The PDF path is Ticket or My Bookings → Android document picker → `ExportViewModel` → `ExportRepository` → selected URI through `ContentResolver`. The pending ticket ID survives rotation and the repository reads the booking from Room before writing.
 
-The branch built successfully with `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:connectedDebugAndroidTest`. All 59 JVM tests passed. The same 40 Android tests passed on Pixel 6 (API 35) and Medium Phone (API 37). The Android suite includes the booking journey, Room create/read/update/delete, DataStore persistence and the PDF generator.
+## Automated export checks
+
+- `MyBookingsExportTest` checks that the two download actions in a sorted history identify and export their own booking IDs.
+- `TicketExportHostTest` inspects the Android `CreateDocument` intent with a test activity-result registry. It checks the PDF MIME type and proposed filename, cancel and repeat-tap behavior, the pending ID after state restoration, progress during a write, and the error and retry states when a write fails.
+
+The branch built successfully from a clean build with `./gradlew clean :app:assembleDebug :app:testDebugUnitTest :app:connectedDebugAndroidTest`. All 59 JVM tests passed. All 45 Android tests passed on Pixel 6 (API 35) and Medium Phone (API 37). The Android suite also covers the booking journey, Room create/read/update/delete, DataStore persistence and the PDF generator.
