@@ -22,6 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.cinemabooking.data.model.Booking
 import com.example.cinemabooking.data.model.BookingSortOrder
@@ -124,7 +126,10 @@ private fun BookingCard(
             } else {
                 TextButton(
                     onClick = { onDownloadTicket(booking.id) },
-                    enabled = isTicketDownloadEnabled
+                    enabled = isTicketDownloadEnabled,
+                    modifier = Modifier.semantics {
+                        contentDescription = "Download PDF for booking #${booking.id}"
+                    }
                 ) { Text("Download PDF") }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { editing = true }) { Text("Edit seats") }
