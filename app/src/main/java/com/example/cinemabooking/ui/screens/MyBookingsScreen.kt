@@ -37,6 +37,8 @@ fun MyBookingsScreen(
     onUpdateSeats: (Int, String, (String?) -> Unit) -> Unit,
     onDelete: (Booking) -> Unit,
     onBack: () -> Unit,
+    onDownloadTicket: (Int) -> Unit,
+    isTicketDownloadEnabled: Boolean,
     sortOrder: BookingSortOrder = BookingSortOrder.Default
 ) {
     val sortedBookings = remember(bookings, sortOrder) { sortBookings(bookings, sortOrder) }
@@ -55,7 +57,13 @@ fun MyBookingsScreen(
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(sortedBookings, key = { it.id }) { booking ->
-                    BookingCard(booking, onUpdateSeats, onDelete)
+                    BookingCard(
+                        booking = booking,
+                        onUpdateSeats = onUpdateSeats,
+                        onDelete = onDelete,
+                        onDownloadTicket = onDownloadTicket,
+                        isTicketDownloadEnabled = isTicketDownloadEnabled
+                    )
                 }
             }
         }
@@ -66,7 +74,9 @@ fun MyBookingsScreen(
 private fun BookingCard(
     booking: Booking,
     onUpdateSeats: (Int, String, (String?) -> Unit) -> Unit,
-    onDelete: (Booking) -> Unit
+    onDelete: (Booking) -> Unit,
+    onDownloadTicket: (Int) -> Unit,
+    isTicketDownloadEnabled: Boolean
 ) {
     var editing by remember(booking.id) { mutableStateOf(false) }
     var seatInput by remember(booking.id, booking.seatIds) {
@@ -112,6 +122,10 @@ private fun BookingCard(
                     TextButton(onClick = { editing = false; error = null }) { Text("Cancel") }
                 }
             } else {
+                TextButton(
+                    onClick = { onDownloadTicket(booking.id) },
+                    enabled = isTicketDownloadEnabled
+                ) { Text("Download PDF") }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { editing = true }) { Text("Edit seats") }
                     TextButton(onClick = { confirmDelete = true }) { Text("Delete") }

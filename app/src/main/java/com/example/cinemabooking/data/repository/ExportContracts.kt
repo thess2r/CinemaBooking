@@ -5,7 +5,7 @@ import android.net.Uri
 import com.example.cinemabooking.data.model.TicketExportData
 import java.io.OutputStream
 
-interface TicketPdfWriter {
+fun interface TicketPdfWriter {
     fun generate(ticket: TicketExportData, output: OutputStream)
 }
 

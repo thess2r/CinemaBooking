@@ -35,7 +35,9 @@ fun TicketScreen(
     booking: Booking,
     movie: Movie,
     showtime: Showtime,
-    onBackToMovies: () -> Unit
+    onBackToMovies: () -> Unit,
+    onDownloadTicket: () -> Unit,
+    isTicketDownloadEnabled: Boolean
 ) {
     val context = LocalContext.current
     Column(
@@ -59,6 +61,11 @@ fun TicketScreen(
                 DetailRow("Total", formatPriceKzt(booking.totalKzt))
             }
         }
+        Button(
+            onClick = onDownloadTicket,
+            enabled = isTicketDownloadEnabled,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Download Ticket") }
         OutlinedButton(
             onClick = {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
